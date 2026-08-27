@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cars&Cools</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101915;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;padding:15px}
+.box{width:min(94vw,530px);background:#09110ef5;border:1px solid #ffffff22;border-radius:24px;padding:21px;box-shadow:0 20px 70px #000}
+h1{margin:0;font-size:36px}h1 span{color:#f22}p{color:#aeb8b2;margin:6px 0 17px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.car{padding:13px;border-radius:15px;background:#141d19;color:#fff;border:2px solid #ffffff18;text-align:left}.car.sel{border-color:#f22}.car b{display:block}.car small{color:#9ba7a0}
+#play{width:100%;padding:16px;margin-top:13px;border:0;border-radius:15px;background:#e52332;color:#fff;font-size:18px;font-weight:900}
+#hud{display:none;position:fixed;top:11px;left:11px;right:11px;justify-content:space-between;pointer-events:none}.h{background:#000b;padding:9px 13px;border-radius:14px}.speed{font-size:21px;font-weight:900}.score{color:#ff5965}
+#controls{display:none;position:fixed;left:15px;right:15px;bottom:18px;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:61px 61px 61px;grid-template-rows:61px 61px;gap:7px}.btn,.gas,#change{display:flex;align-items:center;justify-content:center;background:#07100ee8;border:1px solid #ffffff40;color:#fff;border-radius:18px;font-weight:900}.btn{font-size:23px}.up{grid-column:2}.left{grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}.gas{width:87px;height:87px;border-radius:50%;background:#e52332e8}
+#change,#music{display:none;position:fixed;right:12px;z-index:8;padding:10px 12px;border-radius:12px;font-size:13px}#change{top:72px}#music{top:120px}
+#garage{display:none;position:fixed;right:12px;top:165px;width:min(230px,70vw);background:#08100ef5;border:1px solid #ffffff22;border-radius:17px;padding:11px;z-index:9}.side{width:100%;padding:9px;margin:3px 0;background:#ffffff0c;border:1px solid #ffffff20;color:#fff;border-radius:10px;text-align:left}.side.active{border-color:#f22}
+#city{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;background:#0008;font-size:27px;font-weight:900;z-index:20}
+
+#camera{display:none;position:fixed;left:12px;top:72px;z-index:10;padding:10px 12px;border:1px solid #ffffff35;border-radius:12px;background:#07100ee8;color:#fff;font-weight:900}
+#pause{display:none;position:fixed;left:12px;top:120px;z-index:10;padding:10px 12px;border:1px solid #ffffff35;border-radius:12px;background:#07100ee8;color:#fff;font-weight:900}
+#mission{display:none;position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:12;padding:10px 18px;border-radius:14px;background:#000b;color:#fff;font-weight:900;text-align:center}
+#badEnd{display:none;position:fixed;inset:0;z-index:50;background:radial-gradient(circle at center,#171717 0,#050505 55%,#000 100%);align-items:center;justify-content:center;text-align:center;color:#fff}
+#badEnd .endbox{padding:28px;width:min(90vw,430px);border:1px solid #ffffff22;border-radius:24px;background:#080808ee;box-shadow:0 20px 80px #000}
+#badEnd h2{font-size:42px;margin:0 0 8px;letter-spacing:2px;color:#e33}
+#badEnd p{color:#aaa;margin:8px 0 20px}
+#restart{padding:14px 22px;border:0;border-radius:14px;background:#e52332;color:white;font-size:17px;font-weight:900}
+
+#locationTitle{display:none;position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:9;background:#000a;padding:8px 14px;border-radius:12px;font-weight:900;letter-spacing:1px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu"><div class="box">
+<h1>Cars<span>&</span>Cools</h1><p>Drift yap, 1000 puana ulaş ve şehir modunun kilidini aç!</p>
+<div class="grid" style="max-height:52vh;overflow:auto">
+<button class="car sel" data-id="0">🔵 <b>BMW M4 Competition</b><small>Dengeli</small></button>
+<button class="car" data-id="1">🔴 <b>Ferrari LaFerrari</b><small>Hypercar</small></button>
+<button class="car" data-id="2">⚪ <b>Koenigsegg Jesko</b><small>Hypercar</small></button>
+<button class="car" data-id="3">🔵 <b>Bugatti Chiron</b><small>Hypercar</small></button>
+<button class="car" data-id="4">⚫ <b>Mercedes-Maybach S-Class</b><small>Lüks</small></button>
+<button class="car" data-id="5">⚫ <b>Mercedes-AMG G 63</b><small>SUV</small></button>
+<button class="car" data-id="6">⚪ <b>Bugatti Bolide</b><small>Track</small></button>
+<button class="car" data-id="7">⚪ <b>Koenigsegg Agera</b><small>Hypercar</small></button>
+<button class="car" data-id="8">🔴 <b>Koenigsegg Regera</b><small>GT</small></button>
+<button class="car" data-id="9">⚫ <b>BMW M5</b><small>Sport Sedan</small></button>
+<button class="car" data-id="10">⚫ <b>BMW M8</b><small>Gran Coupe</small></button>
+<button class="car" data-id="11">🔵 <b>BMW M3</b><small>Sport Sedan</small></button>
+<button class="car" data-id="12">🔴 <b>Ferrari 488</b><small>Supercar</small></button>
+<button class="car" data-id="13">⚪ <b>Ferrari 12Cilindri</b><small>GT</small></button>
+<button class="car" data-id="14">🔴 <b>Ferrari SF90</b><small>Hybrid</small></button>
+<button class="car" data-id="15">🔴 <b>Ferrari F40</b><small>Legend</small></button>
+<button class="car" data-id="16">🔴 <b>Ferrari F50</b><small>Legend</small></button>
+</div><button id="play">🏁 PİSTE GİR</button></div></div>
+
+<button id="camera">📷 KAMERA: 3. ŞAHIS</button><button id="pause">Ⅱ DURAKLAT</button><div id="mission">CITY RUN<br><small>1000 DRIFT ile şehir açılır</small></div><div id="locationTitle">🏙️ TOKYO NIGHT RUN</div><div id="hud"><div class="h"><b id="name"></b><div class="score" id="score">DRIFT: 0</div></div><div class="h speed" id="speed">0 KM/H</div></div>
+<button id="change">🚗 ARABA DEĞİŞTİR</button><button id="music">🔊 MÜZİK AÇ</button>
+<div id="garage" style="max-height:65vh;overflow:auto"><b>GARAJ</b><button class="side active" data-side="0">BMW M4 Competition</button><button class="side " data-side="1">Ferrari LaFerrari</button><button class="side " data-side="2">Koenigsegg Jesko</button><button class="side " data-side="3">Bugatti Chiron</button><button class="side " data-side="4">Mercedes-Maybach S-Class</button><button class="side " data-side="5">Mercedes-AMG G 63</button><button class="side " data-side="6">Bugatti Bolide</button><button class="side " data-side="7">Koenigsegg Agera</button><button class="side " data-side="8">Koenigsegg Regera</button><button class="side " data-side="9">BMW M5</button><button class="side " data-side="10">BMW M8</button><button class="side " data-side="11">BMW M3</button><button class="side " data-side="12">Ferrari 488</button><button class="side " data-side="13">Ferrari 12Cilindri</button><button class="side " data-side="14">Ferrari SF90</button><button class="side " data-side="15">Ferrari F40</button><button class="side " data-side="16">Ferrari F50</button></div>
+<div id="controls"><div class="pad"><div class="btn up" data-k="up">▲</div><div class="btn left" data-k="left">◀</div><div class="btn down" data-k="down">▼</div><div class="btn right" data-k="right">▶</div></div><div class="gas" data-k="gas">GAZ</div></div>
+<div id="city">🏙️ ŞEHİR MODU!<br><small>1000 DRIFT TAMAMLANDI</small></div>
+<div id="badEnd"><div class="endbox"><h2>KÖTÜ SON</h2><p>Tünelin karanlığında şehir ışıkları geride kaldı...</p><button id="restart">↻ YENİDEN OYUNA DÖN</button></div></div>
+
+<script>
+(function(){
+"use strict";
+var canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),W=0,H=0,D=1;
+function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0)}
+resize();addEventListener("resize",resize);
+
+var cars=[
+{name:"BMW M4 Competition",color:"#2467d3",dark:"#12336a",max:300},
+{name:"Ferrari LaFerrari",color:"#d7192c",dark:"#720b15",max:335},
+{name:"Koenigsegg Jesko",color:"#e5e5e5",dark:"#777",max:365},
+{name:"Bugatti Chiron",color:"#1c4eb0",dark:"#09275d",max:315},
+{name:"Mercedes-Maybach S-Class",color:"#15171b",dark:"#050608",max:260},
+{name:"Mercedes-AMG G 63",color:"#30343a",dark:"#101216",max:240},
+{name:"Bugatti Bolide",color:"#20252b",dark:"#050608",max:380},
+{name:"Koenigsegg Agera",color:"#d9d9d9",dark:"#696969",max:350},
+{name:"Koenigsegg Regera",color:"#8d151e",dark:"#3e070b",max:330},
+{name:"BMW M5",color:"#252a31",dark:"#0b0d10",max:305},
+{name:"BMW M8",color:"#171b20",dark:"#050608",max:315},
+{name:"BMW M3",color:"#2467d3",dark:"#12336a",max:295},
+{name:"Ferrari 488",color:"#d7192c",dark:"#720b15",max:330},
+{name:"Ferrari 12Cilindri",color:"#d7d7d7",dark:"#676767",max:335},
+{name:"Ferrari SF90",color:"#b51220",dark:"#58060d",max:340},
+{name:"Ferrari F40",color:"#c91425",dark:"#610812",max:325},
+{name:"Ferrari F50",color:"#d91b2b",dark:"#6d0912",max:320}
+];
+var selected=0,playing=false,paused=false,cityMode=false,badEnding=false,tunnel=false,score=0,keys={},cameraMode=0,traffic=[],rain=[],neonPulse=0;
+var car={x:0,y:120,a:-Math.PI/2,vx:0,vy:0};
+
+document.querySelectorAll(".car").forEach(function(b){b.onclick=function(){
+ selected=Number(b.dataset.id);document.querySelectorAll(".car").forEach(function(q){q.classList.remove("sel")});b.classList.add("sel");
+}});
+document.getElementById("pause").onclick=function(){paused=!paused;this.textContent=paused?"▶ DEVAM ET":"Ⅱ DURAKLAT";};
+document.getElementById("camera").onclick=function(){
+ cameraMode=(cameraMode+1)%3;
+ this.textContent=["📷 KAMERA: 3. ŞAHIS","📷 KAMERA: KAPUT","📷 KAMERA: İÇ KABİN"][cameraMode];
+};
+document.getElementById("play").onclick=function(){
+ playing=true;cityMode=false;score=0;car={x:0,y:120,a:-Math.PI/2,vx:0,vy:0};
+ document.getElementById("menu").style.display="none";document.getElementById("locationTitle").style.display="block";document.getElementById("hud").style.display="flex";
+ document.getElementById("controls").style.display="flex";document.getElementById("change").style.display="block";document.getElementById("camera").style.display="block";document.getElementById("pause").style.display="block";
+ document.getElementById("music").style.display="block";document.getElementById("name").textContent=cars[selected].name;
+ traffic=[];for(var ti=0;ti<8;ti++)traffic.push({x:(Math.random()-.5)*W*.7,y:60+Math.random()*H*.8,s:35+Math.random()*70,c:ti%2?"#d22":"#277"});
+ rain=[];for(var ri=0;ri<150;ri++)rain.push({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*18,v:260+Math.random()*260});
+};
+
+function setKey(k,v){keys[k]=v}
+document.querySelectorAll("[data-k]").forEach(function(b){
+ var k=b.dataset.k;
+ b.addEventListener("pointerdown",function(e){e.preventDefault();setKey(k,true)});
+ ["pointerup","pointercancel","pointerleave"].forEach(function(t){b.addEventListener(t,function(e){e.preventDefault();setKey(k,false)})});
+});
+addEventListener("keydown",function(e){var k=e.key.toLowerCase();if(k==="w"||k==="arrowup")setKey("up",true);if(k==="s"||k==="arrowdown")setKey("down",true);if(k==="a"||k==="arrowleft")setKey("left",true);if(k==="d"||k==="arrowright")setKey("right",true)});
+addEventListener("keyup",function(e){var k=e.key.toLowerCase();if(k==="w"||k==="arrowup")setKey("up",false);if(k==="s"||k==="arrowdown")setKey("down",false);if(k==="a"||k==="arrowleft")setKey("left",false);if(k==="d"||k==="arrowright")setKey("right",false)});
+
+var change=document.getElementById("change"),garage=document.getElementById("garage");
+change.onclick=function(){garage.style.display=garage.style.display==="block"?"none":"block"};
+document.querySelectorAll(".side").forEach(function(b){b.onclick=function(){
+ selected=Number(b.dataset.side);document.querySelectorAll(".side").forEach(function(q){q.classList.remove("active")});b.classList.add("active");
+ document.getElementById("name").textContent=cars[selected].name;
+ traffic=[];for(var ti=0;ti<8;ti++)traffic.push({x:(Math.random()-.5)*W*.7,y:60+Math.random()*H*.8,s:35+Math.random()*70,c:ti%2?"#d22":"#277"});
+ rain=[];for(var ri=0;ri<150;ri++)rain.push({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*18,v:260+Math.random()*260});car.vx=0;car.vy=0;garage.style.display="none";
+}});
+
+document.getElementById("restart").onclick=function(){
+ badEnding=false;tunnel=false;cityMode=false;score=0;playing=false;paused=false;
+ car={x:0,y:120,a:-Math.PI/2,vx:0,vy:0};
+ document.getElementById("badEnd").style.display="none";
+ document.getElementById("menu").style.display="flex";
+ document.getElementById("hud").style.display="none";
+ document.getElementById("controls").style.display="none";
+ document.getElementById("change").style.display="none";
+ document.getElementById("camera").style.display="none";
+ document.getElementById("pause").style.display="none";
+ document.getElementById("music").style.display="none";document.getElementById("locationTitle").style.display="none";
+};
+
+// Simple WebAudio: no external files or internet required.
+var audio=null,musicGain=null,tireGain=null,musicTimer=null,musicOn=false;
+function audioStart(){
+ if(audio){audio.resume();return}
+ var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audio=new AC();musicGain=audio.createGain();musicGain.gain.value=0;musicGain.connect(audio.destination);
+ tireGain=audio.createGain();tireGain.gain.value=0;tireGain.connect(audio.destination);
+ var notes=[110,146.83,164.81,146.83,123.47,164.81,196,164.81],i=0;
+ musicTimer=setInterval(function(){
+  if(!musicOn||!audio)return;
+  var o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=notes[i++%notes.length];
+  g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.06,audio.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.13);
+  o.connect(g);g.connect(musicGain);o.start();o.stop(audio.currentTime+.15);
+ },160);
+}
+document.getElementById("music").onclick=function(){
+ audioStart();musicOn=!musicOn;if(audio)musicGain.gain.value=musicOn?.7:0;
+ this.textContent=musicOn?"🔊 MÜZİK AÇIK":"🔇 MÜZİK KAPALI";
+};
+
+function drawTrack(){
+ var horizon=H*.33;
+ if(cityMode){
+   var sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,"#060b18");sky.addColorStop(.65,"#182a43");sky.addColorStop(1,"#4e6471");
+   ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);
+   ctx.fillStyle="#22262b";ctx.fillRect(0,horizon,W,H-horizon);
+
+   // Dense skyline with varied buildings, rooftop equipment and lit windows
+   for(var i=0;i<22;i++){
+     var bw=28+(i%5)*13,bh=55+(i*37)%145,bx=(i*83)%W;
+     ctx.fillStyle=i%3===0?"#303943":(i%3===1?"#3b414a":"#252d36");
+     ctx.fillRect(bx,horizon-bh,bw,bh);
+     ctx.fillStyle=(i%4===0)?"#e9c86a":"#9db7c7";
+     for(var yy=horizon-bh+10;yy<horizon-7;yy+=15)
+       for(var xx=bx+6;xx<bx+bw-4;xx+=13)
+         if(((xx+yy+i)%3)!==0)ctx.fillRect(xx,yy,5,7);
+     // rooftop water tank / antenna
+     if(i%4===0){ctx.fillStyle="#15191e";ctx.fillRect(bx+bw*.55,horizon-bh-10,8,10);ctx.strokeStyle="#15191e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx+bw*.59,horizon-bh-10);ctx.lineTo(bx+bw*.59,horizon-bh-28);ctx.stroke()}
+   }
+
+   // Road with sidewalks and curbs
+   ctx.fillStyle="#111417";ctx.beginPath();ctx.moveTo(W*.39,horizon);ctx.lineTo(W*.61,horizon);ctx.lineTo(W*.94,H);ctx.lineTo(W*.06,H);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#4a4b4c";ctx.beginPath();ctx.moveTo(W*.32,horizon);ctx.lineTo(W*.39,horizon);ctx.lineTo(W*.06,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(W*.61,horizon);ctx.lineTo(W*.68,horizon);ctx.lineTo(W,H);ctx.lineTo(W*.94,H);ctx.closePath();ctx.fill();
+
+   // lane lines and crosswalk
+   ctx.strokeStyle="#f4df83";ctx.lineWidth=4;ctx.setLineDash([28,24]);ctx.beginPath();ctx.moveTo(W/2,horizon);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle="#e9e9e9";for(var cw=0;cw<8;cw++)ctx.fillRect(W*.38+cw*W*.035,H*.78, W*.022, 12);
+
+   // Street lights
+   for(var l=0;l<9;l++){var lx=(l%2?W*.76:W*.24),ly=horizon+35+l*75;
+     ctx.strokeStyle="#171a1d";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly-70);ctx.lineTo(lx+(l%2?20:-20),ly-70);ctx.stroke();
+     ctx.fillStyle="#fff0a5";ctx.shadowColor="#fff0a5";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(lx+(l%2?20:-20),ly-69,5,0,7);ctx.fill();ctx.shadowBlur=0;
+   }
+
+   // Neon signs
+   var signs=[["DRIFT",W*.10,horizon+30,"#e22"],["TOKYO",W*.78,horizon+65,"#45a8ff"],["24H",W*.16,horizon+170,"#ffd34e"]];
+   signs.forEach(function(q){ctx.fillStyle="#101214";ctx.fillRect(q[1]-30,q[2]-18,60,28);ctx.strokeStyle=q[3];ctx.lineWidth=2;ctx.strokeRect(q[1]-30,q[2]-18,60,28);ctx.fillStyle=q[3];ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(q[0],q[1],q[2]-1)});
+
+   // Tunnel entrance, now visibly detailed
+   ctx.fillStyle="#17191c";ctx.beginPath();ctx.arc(W/2,horizon+12,72,Math.PI,0);ctx.lineTo(W/2+72,horizon+65);ctx.lineTo(W/2-72,horizon+65);ctx.closePath();ctx.fill();
+   ctx.strokeStyle="#686c72";ctx.lineWidth=7;ctx.beginPath();ctx.arc(W/2,horizon+12,72,Math.PI,0);ctx.stroke();
+   for(var tn=0;tn<7;tn++){ctx.fillStyle="#f4e9a4";ctx.shadowColor="#fff2a0";ctx.shadowBlur=8;ctx.beginPath();ctx.arc(W/2-48+tn*16,horizon+2,3,0,7);ctx.fill();ctx.shadowBlur=0}
+   if(tunnel){ctx.fillStyle="#030303";ctx.fillRect(0,horizon-5,W,H-horizon+5);ctx.fillStyle="#e8e0ad";ctx.beginPath();ctx.arc(W/2,horizon+15,7,0,7);ctx.fill()}
+   // Wet asphalt reflections
+   ctx.save();ctx.globalAlpha=.18;ctx.fillStyle="#8cb4cc";
+   for(var wr=0;wr<12;wr++){var wx=(wr*97)%W;ctx.fillRect(wx,H*.72+(wr%4)*30,45,3)}ctx.restore();
+
+   // Moving traffic cars (stylized silhouettes)
+   if(!tunnel){
+     traffic.forEach(function(v){
+       v.y+=v.s*.018;
+       if(v.y>H+50)v.y=horizon-30;
+       var roadX=W/2+(v.x)*(v.y/H);
+       ctx.save();ctx.translate(roadX,v.y);ctx.fillStyle="#090a0b";ctx.shadowColor=v.c;ctx.shadowBlur=7;
+       ctx.beginPath();ctx.roundRect(-12,-22,24,44,6);ctx.fill();
+       ctx.fillStyle=v.c;ctx.fillRect(-8,-18,16,5);
+       ctx.fillStyle="#fff2b0";ctx.fillRect(-9,16,5,3);ctx.fillRect(4,16,5,3);
+       ctx.restore();
+     });
+   }
+
+   // Rain streaks
+   ctx.strokeStyle="#b9d6e855";ctx.lineWidth=1;
+   rain.forEach(function(r){r.y+=r.v*.016;if(r.y>H)r.y=-20;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-2,r.y+r.l);ctx.stroke()});
+
+   // Moving neon glow
+   neonPulse+=.06;
+   ctx.globalAlpha=.35+.15*Math.sin(neonPulse);
+   ctx.fillStyle="#ff2678";ctx.shadowColor="#ff2678";ctx.shadowBlur=18;
+   ctx.fillRect(W*.76,horizon+70,44,4);ctx.shadowBlur=0;ctx.globalAlpha=1;
+   return;
+ }
+
+ // Race track environment
+ var sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#06101b");sky.addColorStop(.45,"#41616a");sky.addColorStop(.46,"#183a20");sky.addColorStop(1,"#0a2111");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ var cx=W/2,cy=H*.58,rx=Math.min(W*.46,470),ry=Math.min(H*.45,390);
+ ctx.fillStyle="#24272a";ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#14361c";ctx.beginPath();ctx.ellipse(cx,cy,rx*.43,ry*.43,0,0,Math.PI*2);ctx.fill();
+ // red-white rumble strips
+ for(var a=0;a<20;a++){ctx.strokeStyle=a%2?"#eee":"#d33";ctx.lineWidth=8;ctx.beginPath();ctx.arc(cx,cy,rx-4,Math.PI*2*a/20,Math.PI*2*(a+1)/20);ctx.stroke()}
+ ctx.strokeStyle="#e5e5e5";ctx.lineWidth=4;ctx.setLineDash([28,24]);ctx.beginPath();ctx.ellipse(cx,cy,rx*.72,ry*.72,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ // trees
+ for(var t=0;t<16;t++){var ang=t/16*Math.PI*2,tx=cx+Math.cos(ang)*(rx+35),ty=cy+Math.sin(ang)*(ry+35);ctx.fillStyle="#4b2e1b";ctx.fillRect(tx-3,ty-22,6,22);ctx.fillStyle="#123f20";ctx.beginPath();ctx.arc(tx,ty-28,15,0,7);ctx.fill()}
+ // Light rain over the circuit
+ ctx.strokeStyle="#b8d5e655";ctx.lineWidth=1;
+ rain.forEach(function(r){r.y+=r.v*.008;if(r.y>H)r.y=-15;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-2,r.y+10);ctx.stroke()});
+ // Wet-looking track highlights
+ ctx.globalAlpha=.12;ctx.fillStyle="#b7d5e8";ctx.beginPath();ctx.ellipse(cx,cy,rx*.78,ry*.78,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+}
+function drawCar(){
+ var X=W/2+car.x,Y=H/2+car.y,d=cars[selected];
+ if(cameraMode===2){
+ // First-person cabin view: road ahead + dashboard/windshield framing.
+ ctx.save();
+ var horizon=H*.42;
+ ctx.fillStyle="#071018";ctx.fillRect(0,0,W,horizon);
+ var road=ctx.createLinearGradient(0,horizon,0,H);road.addColorStop(0,"#42474d");road.addColorStop(1,"#171a1d");
+ ctx.fillStyle=road;ctx.fillRect(0,horizon,W,H-horizon);
+ ctx.strokeStyle="#e8e2a2";ctx.lineWidth=4;ctx.setLineDash([28,24]);
+ ctx.beginPath();ctx.moveTo(W/2,horizon);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+ // windshield pillars
+ ctx.fillStyle="#080b0d";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(65,0);ctx.lineTo(105,H*.68);ctx.lineTo(65,H*.68);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W-65,0);ctx.lineTo(W-105,H*.68);ctx.lineTo(W-65,H*.68);ctx.closePath();ctx.fill();
+ // dashboard + steering wheel
+ ctx.fillStyle="#090b0d";ctx.beginPath();ctx.moveTo(0,H*.70);ctx.quadraticCurveTo(W/2,H*.62,W,H*.70);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#15191c";ctx.beginPath();ctx.arc(W*.18,H*.82,72,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#777";ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.18,H*.82,55,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#bfc4c8";ctx.font="bold 18px Arial";ctx.fillText(Math.round(Math.hypot(car.vx,car.vy))+" KM/H",W*.68,H*.82);
+ ctx.fillStyle="#fff";ctx.font="bold 14px Arial";ctx.fillText(cars[selected].name,W*.68,H*.87);
+ ctx.restore(); return;
+}
+ctx.save();ctx.translate(X,Y);ctx.rotate(car.a);
+if(cameraMode===1) ctx.scale(1.35,1.35);
+
+ /* realistic-ish ground shadow */
+ ctx.save();ctx.rotate(-car.a);ctx.fillStyle="#0009";ctx.filter="blur(3px)";
+ ctx.beginPath();ctx.ellipse(0,22,56,19,0,0,Math.PI*2);ctx.fill();ctx.filter="none";ctx.restore();
+
+ /* wheels */
+ var wheelPos=[[-30,-25],[27,-25],[-30,25],[27,25]];
+ wheelPos.forEach(function(q){
+   ctx.fillStyle="#050607";ctx.beginPath();ctx.ellipse(q[0],q[1],10,7,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#25272a";ctx.beginPath();ctx.ellipse(q[0],q[1],6.5,4.5,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle="#b8bdc2";ctx.lineWidth=1;
+   for(var a=0;a<Math.PI*2;a+=Math.PI/3){ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]+5*Math.cos(a),q[1]+3.5*Math.sin(a));ctx.stroke()}
+   ctx.fillStyle="#111";ctx.beginPath();ctx.arc(q[0],q[1],1.5,0,7);ctx.fill();
+ });
+
+ /* body silhouette */
+ var grad=ctx.createLinearGradient(0,-24,0,24);
+ grad.addColorStop(0,"#ffffff55");grad.addColorStop(.12,d.color);
+ grad.addColorStop(.52,d.color);grad.addColorStop(1,d.dark);
+ ctx.fillStyle=grad;
+ // metallic specular strip
+ ctx.save();ctx.globalAlpha=.18;ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(-4,-16,28,3,0,0,7);ctx.fill();ctx.restore();
+ ctx.beginPath();
+ ctx.moveTo(-42,-14);ctx.quadraticCurveTo(-31,-22,-12,-22);
+ ctx.lineTo(18,-20);ctx.quadraticCurveTo(34,-17,42,-9);
+ ctx.lineTo(43,10);ctx.quadraticCurveTo(30,21,12,22);
+ ctx.lineTo(-17,22);ctx.quadraticCurveTo(-34,21,-42,13);ctx.closePath();ctx.fill();
+
+ /* sharp shoulder lines */
+ ctx.strokeStyle="#ffffff55";ctx.lineWidth=1.3;
+ ctx.beginPath();ctx.moveTo(-34,-15);ctx.quadraticCurveTo(-4,-23,30,-13);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-34,15);ctx.quadraticCurveTo(-4,23,30,13);ctx.stroke();
+ ctx.strokeStyle="#0007";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-35,0);ctx.lineTo(34,0);ctx.stroke();
+
+ /* roof/cabin */
+ ctx.fillStyle="#091116";
+ ctx.beginPath();ctx.moveTo(-18,-16);ctx.quadraticCurveTo(-10,-25,7,-24);
+ ctx.quadraticCurveTo(19,-22,25,-12);ctx.lineTo(24,12);
+ ctx.quadraticCurveTo(18,22,5,23);ctx.lineTo(-18,16);ctx.closePath();ctx.fill();
+
+ /* glass reflections */
+ var glass=ctx.createLinearGradient(-18,0,24,0);
+ glass.addColorStop(0,"#152b38");glass.addColorStop(.5,"#486372");glass.addColorStop(.58,"#142631");glass.addColorStop(1,"#071116");
+ ctx.fillStyle=glass;
+ ctx.beginPath();ctx.moveTo(-15,-13);ctx.lineTo(-1,-19);ctx.lineTo(18,-15);ctx.lineTo(22,-8);ctx.lineTo(-15,-8);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(-15,13);ctx.lineTo(-1,19);ctx.lineTo(18,15);ctx.lineTo(22,8);ctx.lineTo(-15,8);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#b9eaff55";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-11,-15);ctx.lineTo(4,-19);ctx.stroke();
+
+ /* mirrors */
+ ctx.fillStyle=d.dark;ctx.beginPath();ctx.ellipse(-8,-22,6,3,0,0,7);ctx.ellipse(-8,22,6,3,0,0,7);ctx.fill();
+
+ /* front bumper / splitter */
+ ctx.fillStyle="#07090a";ctx.beginPath();ctx.roundRect(34,-13,10,26,4);ctx.fill();
+ ctx.fillStyle="#141719";ctx.fillRect(25,-20,14,2);ctx.fillRect(25,18,14,2);
+
+ /* headlights with glow */
+ ctx.shadowColor="#fff4bd";ctx.shadowBlur=9;ctx.fillStyle="#fff5c9";
+ ctx.beginPath();ctx.roundRect(30,-13,10,6,2);ctx.roundRect(30,7,10,6,2);ctx.fill();
+ ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.fillRect(31,-12,7,1);ctx.fillRect(31,11,7,1);
+
+ /* rear lamps */
+ ctx.fillStyle="#ff2639";ctx.shadowColor="#ff2639";ctx.shadowBlur=5;
+ ctx.beginPath();ctx.roundRect(-43,-13,7,6,2);ctx.roundRect(-43,7,7,6,2);ctx.fill();ctx.shadowBlur=0;
+
+ /* brake vents / side intakes */
+ ctx.fillStyle="#050607";ctx.beginPath();ctx.roundRect(12,-20,14,4,2);ctx.roundRect(12,16,14,4,2);ctx.fill();
+ ctx.strokeStyle="#ffffff30";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-31,-11);ctx.lineTo(-8,-16);ctx.moveTo(-31,11);ctx.lineTo(-8,16);ctx.stroke();
+
+ /* model-specific details */
+ if(selected===4){ // Maybach: upright luxury grille
+   ctx.fillStyle="#111";ctx.fillRect(34,-12,8,24);
+   ctx.strokeStyle="#c9c9c9";ctx.lineWidth=1;
+   for(var mg=-10;mg<=10;mg+=4){ctx.beginPath();ctx.moveTo(34,mg);ctx.lineTo(42,mg);ctx.stroke()}
+   ctx.fillStyle="#d8d8d8";ctx.beginPath();ctx.arc(2,0,3,0,7);ctx.fill();
+ } else if(selected===5){ // G63: boxy SUV cues
+   ctx.strokeStyle="#d8d8d8";ctx.lineWidth=2;ctx.strokeRect(-34,-18,17,36);
+   ctx.fillStyle="#090909";ctx.fillRect(31,-9,10,18);
+ } else if(selected===6){ // Bolide: extreme aero
+   ctx.fillStyle="#111";ctx.fillRect(-43,-29,38,4);ctx.fillRect(-43,25,38,4);
+   ctx.fillStyle="#bfc8d0";ctx.fillRect(28,-18,13,3);ctx.fillRect(28,15,13,3);
+ } else if(selected===7 || selected===8){ // Koenigsegg aero/teardrop cockpit
+   ctx.strokeStyle="#ffffff70";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25,-19);ctx.quadraticCurveTo(-3,-28,20,-17);ctx.stroke();
+   ctx.fillStyle="#111";ctx.fillRect(30,-4,10,8);
+ } else if(selected>=9 && selected<=11){ // BMW M family
+   ctx.fillStyle="#08090a";ctx.beginPath();ctx.ellipse(39,-5,4,6,0,0,7);ctx.ellipse(39,5,4,6,0,0,7);ctx.fill();
+   ctx.fillStyle="#2775d7";ctx.fillRect(-7,-2,3,3);ctx.fillStyle="#e7e7e7";ctx.fillRect(-4,-2,3,3);ctx.fillStyle="#e3263d";ctx.fillRect(-1,-2,3,3);
+ } else if(selected>=12){ // Ferrari family
+   ctx.fillStyle="#ffd21f";ctx.beginPath();ctx.moveTo(2,-7);ctx.lineTo(8,-5);ctx.lineTo(7,5);ctx.lineTo(2,7);ctx.lineTo(-4,4);ctx.lineTo(-4,-4);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#111";ctx.font="bold 6px Arial";ctx.textAlign="center";ctx.fillText("F",2,1);
+ } else if(selected===0){
+   // BMW M4 kidney grille, M stripes and quad exhaust
+   ctx.fillStyle="#090a0b";ctx.beginPath();ctx.ellipse(39,-5,4,6,0,0,7);ctx.ellipse(39,5,4,6,0,0,7);ctx.fill();
+   ctx.fillStyle="#2775d7";ctx.fillRect(-7,-2,3,3);
+   ctx.fillStyle="#e7e7e7";ctx.fillRect(-4,-2,3,3);
+   ctx.fillStyle="#e3263d";ctx.fillRect(-1,-2,3,3);
+   ctx.fillStyle="#111";ctx.beginPath();ctx.arc(-37,-9,2,0,7);ctx.arc(-37,9,2,0,7);ctx.fill();
+ } else if(selected===1){
+   // Ferrari shield, sculpted nose and central intake
+   ctx.fillStyle="#ffd21f";ctx.beginPath();ctx.moveTo(2,-7);ctx.lineTo(8,-5);ctx.lineTo(7,5);ctx.lineTo(2,7);ctx.lineTo(-4,4);ctx.lineTo(-4,-4);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#111";ctx.font="bold 6px Arial";ctx.textAlign="center";ctx.fillText("F",2,1);
+   ctx.fillStyle="#08090a";ctx.beginPath();ctx.roundRect(28,-3,9,6,3);ctx.fill();
+ } else if(selected===2){
+   // Jesko aero, huge rear wing and splitter
+   ctx.fillStyle="#222428";ctx.fillRect(-41,-27,31,3);ctx.fillRect(-41,24,31,3);
+   ctx.fillRect(-38,-30,4,6);ctx.fillRect(-38,24,4,6);
+   ctx.strokeStyle="#d7d7d7";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-38,-27);ctx.lineTo(-22,-20);ctx.moveTo(-38,27);ctx.lineTo(-22,20);ctx.stroke();
+   ctx.fillStyle="#111";ctx.beginPath();ctx.roundRect(31,-4,9,8,4);ctx.fill();
+ } else {
+   // Chiron horseshoe grille, blue center stripe and side C-line
+   ctx.strokeStyle="#dbe2ed";ctx.lineWidth=2;ctx.beginPath();ctx.arc(39,0,7,Math.PI/2,Math.PI*1.5);ctx.stroke();
+   ctx.fillStyle="#4d85ff";ctx.fillRect(-4,-22,3,44);
+   ctx.strokeStyle="#76a4ff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-16);ctx.quadraticCurveTo(-2,-7,18,-10);ctx.stroke();
+ }
+
+ /* door seams */
+ ctx.strokeStyle="#0008";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(-5,-15);ctx.lineTo(-5,15);ctx.moveTo(18,-13);ctx.lineTo(18,13);ctx.stroke();
+
+ /* glossy highlight */
+ ctx.strokeStyle="#ffffff80";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(-29,-13);ctx.quadraticCurveTo(-2,-20,20,-13);ctx.stroke();
+
+ ctx.restore();
+}
+
+var last=performance.now();
+function loop(now){
+ var dt=Math.min((now-last)/1000,.035);last=now;drawTrack();
+ if(playing && !paused){
+  var d=cars[selected],speed=Math.hypot(car.vx,car.vy),f={x:Math.cos(car.a),y:Math.sin(car.a)},s={x:-Math.sin(car.a),y:Math.cos(car.a)};
+  if(keys.up||keys.gas){car.vx+=f.x*d.max*.004*dt*60;car.vy+=f.y*d.max*.004*dt*60}
+  if(keys.down){car.vx-=f.x*d.max*.002*dt*60;car.vy-=f.y*d.max*.002*dt*60}
+  var steer=(keys.left?-1:0)+(keys.right?1:0);car.a+=steer*(.8+speed/d.max*2.2)*dt;
+  var fw=car.vx*f.x+car.vy*f.y,lat=car.vx*s.x+car.vy*s.y;
+  lat*=Math.pow(.84,dt*8);fw*=Math.pow(.995,dt*60);
+  car.vx=f.x*fw+s.x*lat;car.vy=f.y*fw+s.y*lat;car.x+=car.vx*dt;car.y+=car.vy*dt;
+  var lim=cityMode?W*.35:Math.min(W*.43,430)*.78;if(Math.hypot(car.x,car.y)>lim){car.vx*=.8;car.vy*=.8}
+  if(Math.abs(lat)>35&&speed>70){
+   score+=Math.round(Math.abs(lat)*dt*.8);
+   if(tireGain) tireGain.gain.setTargetAtTime(Math.min(.12,Math.abs(lat)/700),audio.currentTime,.03);
+  }else if(tireGain)tireGain.gain.setTargetAtTime(0,audio.currentTime,.08);
+  if(score>=1000&&!cityMode){cityMode=true;car.x=0;car.y=0;car.vx=0;car.vy=0;document.getElementById("city").style.display="flex";setTimeout(function(){document.getElementById("city").style.display="none"},2200)}
+  if(cityMode && !badEnding && Math.abs(car.y)>120){tunnel=true}
+  if(cityMode && tunnel && Math.abs(car.y)>210){
+    badEnding=true;playing=false;paused=false;document.getElementById("badEnd").style.display="flex";
+    document.getElementById("controls").style.display="none";
+    document.getElementById("change").style.display="none";
+    document.getElementById("camera").style.display="none";
+    document.getElementById("pause").style.display="none";
+    document.getElementById("music").style.display="none";document.getElementById("locationTitle").style.display="none";
+  }
+  document.getElementById("speed").textContent=Math.round(speed)+" KM/H";document.getElementById("score").textContent="DRIFT: "+score;
+ if(speed>180){
+   ctx.globalAlpha=Math.min(.32,(speed-180)/300);
+   ctx.strokeStyle="#ffffff";ctx.lineWidth=1;
+   for(var z=0;z<10;z++){var sx=Math.random()*W,sy=Math.random()*H;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+(sx-W/2)*.08,sy+18);ctx.stroke();}
+   ctx.globalAlpha=1;
+ }
+ drawCar();
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
